@@ -1620,7 +1620,7 @@ async def create_masterlist_draft(type_name: str, draft: DraftRecordRequest):
             "metadata": {
                 "Family": draft.family,
                 "mapping_Family": "processor_details.family",
-                "coreCount": int(str(draft.corecount).strip()) if (draft.corecount and str(draft.corecount).strip() != "") else draft.corecount,
+                "coreCount": int(str(draft.corecount).strip()),  # Explicitly store as Integer for CPUModel
                 "mapping_coreCount": "platformProfile.sut.Summary.CPU.CPU(s)"
             }
         }
@@ -1637,7 +1637,7 @@ async def create_masterlist_draft(type_name: str, draft: DraftRecordRequest):
                 "mapping_cloudProvider": "sutInstanceMetadata.cloudProvider",
                 "Family": draft.family,
                 "mapping_Family": "processor_details.family",
-                "coreCount": int(str(draft.corecount).strip()) if (draft.corecount and str(draft.corecount).strip() != "") else draft.corecount,
+                "coreCount": str(draft.corecount).strip(),      # Explicitly store as String for instanceType
                 "mapping_coreCount": "platformProfile.sut.Summary.CPU.CPU(s)"
             }
         }
