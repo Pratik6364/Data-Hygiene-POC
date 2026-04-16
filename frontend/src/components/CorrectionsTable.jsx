@@ -427,6 +427,7 @@ const CorrectionsTable = ({ data, history, execID, sutType, fetchData, showNotif
               </Stack>
 
               {/* ── Collapsible Body ── */}
+              
               <Collapse in={isExpanded}>
                 <ExistingDataRow existingData={group.existing_data ?? []} />
 
