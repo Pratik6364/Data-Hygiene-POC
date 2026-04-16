@@ -38,12 +38,27 @@ class DraftRecordRequest(BaseModel):
     benchmarktype: Optional[str] = ""
 
 async def _check_duplicate(db, type_name, value, metadata_dict=None):
-    """Checks if a record with the same type, value, and precise metadata already exists in the masterlist."""
-    query = {"type": type_name, "data.value": value}
+    """
+    Checks if a record with the same type, value, and precise metadata already exists in the masterlist.
+    Handles type-mismatch by checking both String and Integer versions of numeric fields.
+    """
+    # Use case-insensitive matching for the primary type and value
+    query = {
+        "type": {"$regex": f"^{type_name}$", "$options": "i"},
+        "data.value": {"$regex": f"^{value}$", "$options": "i"}
+    }
+    
     if metadata_dict:
         for k, v in metadata_dict.items():
             if v is not None and v != "":
-                query[f"data.metadata.{k}"] = str(v)
+                # Try to see if the value is a number (like coreCount)
+                try:
+                    int_val = int(str(v).strip())
+                    query[f"data.metadata.{k}"] = {"$in": [str(v), int_val]}
+                except (ValueError, TypeError):
+                    # If it's pure text, just check the string (case-insensitive)
+                    query[f"data.metadata.{k}"] = {"$regex": f"^{str(v)}$", "$options": "i"}
+    
     return await db[MASTERLIST_COL].find_one(query)
 
 def _build_base_ml_doc(type_name, data_content, updated_by: str = "", execution_id: str = None):
@@ -1605,7 +1620,7 @@ async def create_masterlist_draft(type_name: str, draft: DraftRecordRequest):
             "metadata": {
                 "Family": draft.family,
                 "mapping_Family": "processor_details.family",
-                "coreCount": draft.corecount,
+                "coreCount": int(str(draft.corecount).strip()) if (draft.corecount and str(draft.corecount).strip() != "") else draft.corecount,
                 "mapping_coreCount": "platformProfile.sut.Summary.CPU.CPU(s)"
             }
         }
@@ -1622,7 +1637,7 @@ async def create_masterlist_draft(type_name: str, draft: DraftRecordRequest):
                 "mapping_cloudProvider": "sutInstanceMetadata.cloudProvider",
                 "Family": draft.family,
                 "mapping_Family": "processor_details.family",
-                "coreCount": draft.corecount,
+                "coreCount": int(str(draft.corecount).strip()) if (draft.corecount and str(draft.corecount).strip() != "") else draft.corecount,
                 "mapping_coreCount": "platformProfile.sut.Summary.CPU.CPU(s)"
             }
         }
